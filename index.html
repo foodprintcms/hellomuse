@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preload" as="image" href="assets/00.jpg" fetchpriority="high">
+<title>HelloMuse — Muse 10大隱藏功能懶人包</title>
+<style>
+  :root{
+    --bg:#fdf8f0;
+    --bg2:#fdeef3;
+    --surface:#ffffff;
+    --ink:#1e2a4a;
+    --ink-2:#5b6a8a;
+    --ink-3:#93a0b8;
+    --line:#e9dfe6;
+    --accent:#e86a92;
+    --accent-ink:#ffffff;
+    --accent-soft:#fde7ee;
+    --blue:#4a7fc9;
+    --shadow:0 10px 34px rgba(30,42,74,.14);
+    --bar-bg:rgba(253,248,240,.88);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141a2b;
+      --bg2:#1d1830;
+      --surface:#1e2740;
+      --ink:#eef1f8;
+      --ink-2:#aab6d3;
+      --ink-3:#6f7d9f;
+      --line:#2c3857;
+      --accent:#f08bab;
+      --accent-ink:#1a1020;
+      --accent-soft:#34203a;
+      --blue:#8db4ec;
+      --shadow:0 10px 34px rgba(0,0,0,.45);
+      --bar-bg:rgba(20,26,43,.88);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"PingFang TC","PingFang HK","Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior:none;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;min-width:44px}
+
+  .app{
+    max-width:540px;
+    margin:0 auto;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  }
+  @media (min-width:700px){
+    .app{box-shadow:0 0 0 1px var(--line), var(--shadow); min-height:100dvh}
+    body{background:var(--bg2)}
+  }
+
+  /* progress segments */
+  .segments{
+    display:flex;gap:5px;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 14px 0;
+  }
+  .seg{flex:1;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+  .seg i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s ease}
+  .seg.done i{width:100%}
+  .seg.now i{width:100%}
+
+  /* stage */
+  .stage{
+    position:relative;
+    flex:1;
+    min-height:0;
+    touch-action:none;
+    -webkit-touch-callout:none;
+    cursor:grab;
+    margin:8px 10px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    border-radius:18px;
+    overflow:hidden;
+    background:#fff8ee;
+    box-shadow:var(--shadow);
+    border:1px solid var(--line);
+  }
+  @media (prefers-color-scheme: dark){
+    .stage{background:#fff8ee}
+  }
+  .stage img{
+    position:absolute;inset:0;
+    width:100%;height:100%;
+    object-fit:contain;
+    background:#fefaf3;
+    touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-user-drag:none;
+  }
+  .stage img.enter-next{animation:inNext .28s ease}
+  .stage img.enter-prev{animation:inPrev .28s ease}
+  @keyframes inNext{from{opacity:.25;transform:translateX(22px)}to{opacity:1;transform:none}}
+  @keyframes inPrev{from{opacity:.25;transform:translateX(-22px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    .stage img.enter-next,.stage img.enter-prev{animation:none}
+    .seg i{transition:none}
+  }
+
+  .tapzone{position:absolute;top:0;bottom:0;width:50%;z-index:3;min-height:100%;touch-action:none}
+  .tapzone.left{left:0}
+  .tapzone.right{right:0}
+  .tapzone:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  /* Pointer Events 模式：所有指頭／滑鼠事件直接落 stage，唔經 button 目標 */
+  .has-ptr .tapzone{pointer-events:none}
+
+  .edge-hint{
+    position:absolute;top:50%;transform:translateY(-50%);z-index:2;
+    width:38px;height:64px;border-radius:99px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(20,26,43,.28);color:#fff;
+    opacity:0;transition:opacity .2s;pointer-events:none;
+  }
+  .edge-hint svg{width:20px;height:20px}
+  .edge-hint.l{left:8px}
+  .edge-hint.r{right:8px}
+  .stage:hover .edge-hint{opacity:1}
+  .edge-hint.flash{opacity:1}
+
+  .flash{
+    position:absolute;top:0;bottom:0;width:50%;z-index:2;pointer-events:none;
+    background:rgba(232,106,146,.14);opacity:0;
+  }
+  .flash.l{left:0}.flash.r{right:0}
+  .flash.on{animation:flashA .3s ease}
+  @keyframes flashA{0%{opacity:1}100%{opacity:0}}
+
+  /* first-visit hint pill */
+  .hint{
+    position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;
+    background:rgba(20,26,43,.82);color:#fff;
+    font-size:13px;font-weight:600;line-height:1.45;text-align:center;
+    padding:9px 14px;border-radius:99px;white-space:nowrap;
+    box-shadow:0 6px 20px rgba(0,0,0,.25);
+    transition:opacity .4s;
+    pointer-events:none;
+  }
+  .hint.hide{opacity:0;pointer-events:none}
+  .hint b{color:#ffb9cf}
+
+  /* loading overlay：翻頁等圖載入時顯示，等用戶知要等 */
+  .loading{
+    position:absolute;inset:0;z-index:5;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    background:rgba(254,250,243,.72);
+    opacity:0;pointer-events:none;transition:opacity .18s ease;
+  }
+  .loading.on{opacity:1}
+  .spinner{
+    width:42px;height:42px;border-radius:50%;
+    border:4px solid var(--accent-soft);
+    border-top-color:var(--accent);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading span{font-size:13px;font-weight:600;color:var(--ink-2);letter-spacing:.02em}
+
+  /* 載入失敗：唔好空白一片俾個解釋加重試掣 */
+  .loadfail{
+    position:absolute;inset:0;z-index:6;
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:rgba(254,250,243,.95);padding:24px;text-align:center;
+  }
+  .loadfail.on{display:flex}
+  .loadfail p{margin:0;font-size:15px;font-weight:600;color:var(--ink-2);line-height:1.6;max-width:260px}
+  .loadfail button{
+    background:var(--accent);color:var(--accent-ink);
+    font-weight:700;font-size:15px;padding:0 28px;border-radius:99px;min-height:48px;
+    box-shadow:var(--shadow);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .spinner{animation-duration:1.6s}
+    .loading{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="segments" id="segments" aria-hidden="true"></div>
+
+  <div class="stage" id="stage">
+    <img id="photo" src="assets/00.jpg" alt="封面 — Muse 10大隱藏功能懶人包，普通市民都識用" draggable="false" fetchpriority="high" decoding="async">
+    <div class="loading on" id="loading" aria-hidden="true"><div class="spinner"></div><span id="loadingText">載入中…</span></div>
+    <div class="loadfail" id="loadfail" role="alert">
+      <p>呢一頁載入唔到，可能係網絡唔穩定。</p>
+      <button type="button" id="retryBtn">重新載入</button>
+    </div>
+    <div class="flash l" id="flashL"></div>
+    <div class="flash r" id="flashR"></div>
+    <div class="edge-hint l" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></div>
+    <div class="edge-hint r" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
+    <button class="tapzone left" id="tapLeft" aria-label="上一頁（撳畫面左邊）"></button>
+    <button class="tapzone right" id="tapRight" aria-label="下一頁（撳畫面右邊）"></button>
+    <div class="hint" id="hint">左邊上一頁 · 右邊下一頁 · 雙指／撳兩下放大</div>
+  </div>
+</div>
+
+<script>
+var PAGES = [
+  { src:"assets/00.jpg", title:"封面",       sub:"Muse 10大隱藏功能懶人包 · 普通市民都識用", alt:"封面 — Muse 10大隱藏功能懶人包，普通市民都識用" },
+  { src:"assets/01.jpg", title:"第1幅：打扮篇",   sub:"將 Muse 變成你鍾意嘅樣 — 換頭像、改名換聲、改性格", alt:"第1幅 打扮篇 — 將 Muse 變成你鍾意嘅樣：換頭像、改名換聲、改性格" },
+  { src:"assets/02.jpg", title:"第2幅：記憶篇",   sub:"睇佢記得你咩 + 搬記憶過嚟", alt:"第2幅 記憶篇 — 睇佢記得你咩，加搬記憶過嚟" },
+  { src:"assets/03.jpg", title:"第3幅：溝通篇",   sub:"專屬信箱 + 分房傾偈", alt:"第3幅 溝通篇 — 專屬信箱加分房傾偈" },
+  { src:"assets/04.jpg", title:"第4幅：整工具篇", sub:"用把口就整到小工具 · 唔使 coding", alt:"第4幅 整工具篇 — 用把口就整到小工具，唔使寫程式" },
+  { src:"assets/05.jpg", title:"第5幅：安全篇",   sub:"睇佢做過咩 + 關閉訓練", alt:"第5幅 安全篇 — 睇佢做過咩，加關閉訓練" },
+  { src:"assets/06.jpg", title:"Feed 個人報紙", sub:"唔使自己搵新聞", alt:"Feed 個人報紙 — 唔使自己搵新聞" },
+  { src:"assets/07.jpg", title:"Ideas 構思",   sub:"唔使諗，佢諗埋俾你", alt:"Ideas 構思 — 唔使諗，佢諗埋俾你" },
+  { src:"assets/08.jpg", title:"Goals 目標",   sub:"長期嘢唔使自己追", alt:"Goals 目標 — 長期嘢唔使自己追" },
+  { src:"assets/09.jpg", title:"Library 資料庫", sub:"整過嘅嘢唔會唔見", alt:"Library 資料庫 — 整過嘅嘢唔會唔見" },
+  { src:"assets/10.jpg", title:"Spaces 空間 · 上集", sub:"一個目標一個屋", alt:"Spaces 空間上集 — 一個目標一個屋" },
+  { src:"assets/11.jpg", title:"Spaces 空間 · 下集", sub:"點樣打理先好用", alt:"Spaces 空間下集 — 點樣打理先好用" },
+  { src:"assets/12.jpg", title:"Agent 實力篇",   sub:"講嘢、背景做嘢、駁App · 輕鬆交俾 Agent", alt:"Agent 實力篇 — 講嘢、背景做嘢、駁App點解用" }
+];
+
+var idx = 0;
+var photo = document.getElementById('photo');
+var hint = document.getElementById('hint');
+var segmentsEl = document.getElementById('segments');
+var hintTimer = null;
+
+// build progress segments
+PAGES.forEach(function(p, i){
+  var s = document.createElement('div'); s.className = 'seg'; s.innerHTML = '<i></i>';
+  segmentsEl.appendChild(s);
+});
+
+/* ---------- 載入管理：圖未載好先出 loading，載好兼解碼完先換圖 ---------- */
+var readyFlags = {};
+var loadImgs = {};
+var waitingFor = -1;
+var pendingDir = null;
+var loadingEl = document.getElementById('loading');
+var loadingText = document.getElementById('loadingText');
+var loadfailEl = document.getElementById('loadfail');
+var spinTimer = null;
+var slowTimer = null;
+
+function showLoading(){
+  hideFail();
+  if (slowTimer){ clearTimeout(slowTimer); slowTimer = null; }
+  /* 載得耐就講明係網絡慢，唔好俾人以為壞咗 */
+  slowTimer = setTimeout(function(){
+    if (waitingFor >= 0) loadingText.textContent = '網絡較慢，仲喺度載入緊，請等多陣…';
+  }, 4000);
+  if (spinTimer) return;
+  /* 載得快（<120ms）就唔好閃 loading，直接換圖 */
+  spinTimer = setTimeout(function(){ loadingEl.classList.add('on'); }, 120);
+}
+function hideLoading(){
+  if (spinTimer){ clearTimeout(spinTimer); spinTimer = null; }
+  if (slowTimer){ clearTimeout(slowTimer); slowTimer = null; }
+  loadingText.textContent = '載入中…';
+  loadingEl.classList.remove('on');
+}
+function showFail(){
+  waitingFor = -1;
+  hideLoading();
+  loadfailEl.classList.add('on');
+}
+function hideFail(){ loadfailEl.classList.remove('on'); }
+document.getElementById('retryBtn').addEventListener('click', function(){
+  clearPendingTap();
+  hideFail();
+  delete loadImgs[idx];
+  readyFlags[idx] = false;
+  waitingFor = idx;
+  showLoading();
+  preload(idx);
+});
+/* 重試掣嘅觸控唔好俾 stage 當成翻頁手勢食咗 */
+loadfailEl.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+loadfailEl.addEventListener('touchstart', function(e){ e.stopPropagation(); }, {passive:true});
+
+function preload(i){
+  if (i < 0 || i >= PAGES.length || readyFlags[i] || loadImgs[i]) return;
+  var im = new Image();
+  loadImgs[i] = im;
+  var done = function(){
+    readyFlags[i] = true;
+    if (waitingFor === i) applyPhoto();
+  };
+  im.onload = function(){
+    if (im.decode) { im.decode().then(done, done); } else { done(); }
+  };
+  im.onerror = function(){
+    /* 載入失敗唔好當成功：等緊嗰頁要出失敗提示俾人重試，唔好空白到底 */
+    delete loadImgs[i];
+    if (waitingFor === i) showFail();
+  };
+  im.src = PAGES[i].src;
+}
+
+function applyPhoto(){
+  var p = PAGES[idx];
+  waitingFor = -1;
+  hideLoading();
+  hideFail();
+  photo.src = p.src;
+  photo.alt = p.alt;
+  photo.classList.remove('enter-next','enter-prev');
+  if (pendingDir) { void photo.offsetWidth; photo.classList.add(pendingDir === 'next' ? 'enter-next' : 'enter-prev'); }
+  pendingDir = null;
+  /* 呢頁出咗畫面先預載隔籬頁，唔好同載入中嗰頁爭頻寬 */
+  preload(idx+1); preload(idx-1);
+}
+
+function render(dir){
+  clearPendingTap();
+  resetZoom();
+  pendingDir = dir;
+  var segs = segmentsEl.children;
+  for (var i = 0; i < segs.length; i++) segs[i].className = 'seg' + (i < idx ? ' done' : (i === idx ? ' now' : ''));
+  try { history.replaceState(null, '', '#p' + (idx+1)); } catch(e){}
+  if (readyFlags[idx]) {
+    applyPhoto();
+  } else {
+    /* 未載好：保留上一頁畫面 + loading，等載好先換，唔好白畫面嚇親人以為壞咗 */
+    waitingFor = idx;
+    showLoading();
+    preload(idx);
+  }
+}
+
+function flash(side){
+  var el = document.getElementById(side === 'l' ? 'flashL' : 'flashR');
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  var hintEl = document.querySelector('.edge-hint.' + side);
+  if (hintEl){ hintEl.classList.add('flash'); setTimeout(function(){ hintEl.classList.remove('flash'); }, 320); }
+}
+function dismissHint(){
+  hint.classList.add('hide');
+  if (hintTimer){ clearTimeout(hintTimer); hintTimer = null; }
+}
+hintTimer = setTimeout(dismissHint, 6000);
+
+function goTo(i, dir){
+  if (i < 0 || i >= PAGES.length || i === idx) return;
+  idx = i; render(dir); dismissHint();
+}
+function next(){ if (idx < PAGES.length-1){ flash('r'); goTo(idx+1,'next'); } }
+function prev(){ if (idx > 0){ flash('l'); goTo(idx-1,'prev'); } }
+
+/* ---------- 放大縮細：雙指 pinch、撳兩下、放大後拖移、滑鼠滾輪 ---------- */
+var stage = document.getElementById('stage');
+var scale = 1, panX = 0, panY = 0;
+var MAX_SCALE = 4;
+var suppressClickUntil = 0;
+var POINTER_MODE = !!window.PointerEvent;
+if (POINTER_MODE) document.documentElement.classList.add('has-ptr');
+
+function applyZoom(animate){
+  photo.style.transition = animate ? 'transform .25s ease' : 'none';
+  photo.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')';
+}
+function clampPan(){
+  var r = stage.getBoundingClientRect();
+  var mx = r.width * (scale - 1) / 2;
+  var my = r.height * (scale - 1) / 2;
+  if (panX > mx) panX = mx; if (panX < -mx) panX = -mx;
+  if (panY > my) panY = my; if (panY < -my) panY = -my;
+}
+function resetZoom(){
+  scale = 1; panX = 0; panY = 0;
+  photo.style.transition = 'none';
+  photo.style.transform = '';
+}
+/* cx, cy 為 stage 內座標（左上角起）；唔傳就以中心縮放 */
+function setZoom(ns, cx, cy, animate){
+  var r = stage.getBoundingClientRect();
+  var px = (cx == null ? r.width / 2 : cx) - r.width / 2;
+  var py = (cy == null ? r.height / 2 : cy) - r.height / 2;
+  ns = Math.max(1, Math.min(MAX_SCALE, ns));
+  var k = ns / scale;
+  panX = px - (px - panX) * k;
+  panY = py - (py - panY) * k;
+  scale = ns;
+  if (scale <= 1){ scale = 1; panX = 0; panY = 0; }
+  clampPan();
+  photo.classList.remove('enter-next','enter-prev');
+  applyZoom(animate);
+  dismissHint();
+}
+
+/* 單撳同撳兩下共用：等 280ms 分辨單撳定雙撳 */
+var pendingTap = null;
+function clearPendingTap(){
+  if (pendingTap){ clearTimeout(pendingTap.timer); pendingTap = null; }
+}
+/* 以 client 座標撳一下：雙撳切換放大／還原，單撳按左右半邊翻頁 */
+function tapAt(clientX, clientY){
+  var r = stage.getBoundingClientRect();
+  var x = clientX - r.left, y = clientY - r.top;
+  if (pendingTap){
+    clearPendingTap();
+    if (scale > 1) setZoom(1, x, y, true); else setZoom(2.6, x, y, true);
+    return;
+  }
+  var dir = x < r.width / 2 ? 'prev' : 'next';
+  pendingTap = { timer: setTimeout(function(){
+    pendingTap = null;
+    if (scale <= 1){ if (dir === 'next') next(); else prev(); }
+  }, 280) };
+}
+/* 鍵盤啟動 button 時冇座標，按方向嗰半邊中間計 */
+function tapDir(dir){
+  var r = stage.getBoundingClientRect();
+  tapAt(r.left + (dir === 'next' ? r.width * 0.75 : r.width * 0.25), r.top + r.height / 2);
+}
+
+/* 用戶指定：撳畫面相對左邊 = 上一頁，右邊 = 下一頁。
+   Pointer 模式下 button 只剩鍵盤啟動用途（pointer-events:none）；
+   後備模式先用 click 座標。 */
+document.getElementById('tapLeft').addEventListener('click', function(e){
+  if (POINTER_MODE){ tapDir('prev'); return; }
+  if (Date.now() < suppressClickUntil) return;
+  tapAt(e.clientX, e.clientY);
+});
+document.getElementById('tapRight').addEventListener('click', function(e){
+  if (POINTER_MODE){ tapDir('next'); return; }
+  if (Date.now() < suppressClickUntil) return;
+  tapAt(e.clientX, e.clientY);
+});
+
+document.addEventListener('keydown', function(e){
+  if (e.key === 'ArrowLeft') prev();
+  if (e.key === 'ArrowRight') next();
+  if (e.key === '+' || e.key === '=') setZoom(scale * 1.3, null, null, true);
+  if (e.key === '-') setZoom(scale / 1.3, null, null, true);
+  if (e.key === '0') setZoom(1, null, null, true);
+});
+
+/* client 座標轉 stage 中心起點座標 */
+function stagePointC(cx, cy){
+  var r = stage.getBoundingClientRect();
+  return { x: cx - r.left - r.width / 2, y: cy - r.top - r.height / 2 };
+}
+
+if (POINTER_MODE){
+  /* ===== 主路徑：Pointer Events（iOS 13+／Android／桌面通用） ===== */
+  var pointers = {};
+  var pPinch = null;
+  var pDrag = null;
+
+  function ptrList(){
+    var out = [];
+    for (var id in pointers) out.push(pointers[id]);
+    return out;
+  }
+  function dist2(a, b){
+    var dx = b.x - a.x, dy = b.y - a.y;
+    return Math.sqrt(dx * dx + dy * dy) || 1;
+  }
+
+  stage.addEventListener('pointerdown', function(e){
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { stage.setPointerCapture(e.pointerId); } catch(err){}
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var pts = ptrList();
+    if (pts.length === 2){
+      clearPendingTap();
+      var a = stagePointC(pts[0].x, pts[0].y), b = stagePointC(pts[1].x, pts[1].y);
+      pPinch = {
+        d: dist2(a, b),
+        scale: scale, panX: panX, panY: panY,
+        mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2
+      };
+      pDrag = null;
+      suppressClickUntil = Date.now() + 600;
+    } else if (pts.length === 1){
+      pDrag = { x: e.clientX, y: e.clientY, panX: panX, panY: panY, moved: false };
+    }
+    if (e.cancelable) e.preventDefault();
+  });
+
+  stage.addEventListener('pointermove', function(e){
+    if (!pointers[e.pointerId]) return;
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var pts = ptrList();
+    if (pPinch && pts.length === 2){
+      var a = stagePointC(pts[0].x, pts[0].y), b = stagePointC(pts[1].x, pts[1].y);
+      var ns = Math.max(1, Math.min(MAX_SCALE, pPinch.scale * dist2(a, b) / pPinch.d));
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      var cx = (pPinch.mx - pPinch.panX) / pPinch.scale;
+      var cy = (pPinch.my - pPinch.panY) / pPinch.scale;
+      scale = ns;
+      panX = mx - cx * scale;
+      panY = my - cy * scale;
+      if (scale <= 1){ scale = 1; panX = 0; panY = 0; }
+      clampPan();
+      photo.classList.remove('enter-next','enter-prev');
+      applyZoom(false);
+      dismissHint();
+    } else if (pDrag && pts.length === 1){
+      var dx = e.clientX - pDrag.x, dy = e.clientY - pDrag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) pDrag.moved = true;
+      if (pDrag.moved && scale > 1){
+        /* 放大後拖移睇其他位置 */
+        panX = pDrag.panX + dx;
+        panY = pDrag.panY + dy;
+        clampPan();
+        applyZoom(false);
+        suppressClickUntil = Date.now() + 300;
+      }
+    }
+  });
+
+  function ptrEnd(e){
+    var wasTracked = !!pointers[e.pointerId];
+    delete pointers[e.pointerId];
+    var pts = ptrList();
+    if (pPinch){
+      suppressClickUntil = Date.now() + 600;
+      if (pts.length < 2){
+        pPinch = null;
+        if (scale <= 1.02){ scale = 1; panX = 0; panY = 0; applyZoom(true); }
+        if (pts.length === 1) pDrag = { x: pts[0].x, y: pts[0].y, panX: panX, panY: panY, moved: true };
+      }
+      return;
+    }
+    if (pDrag && pts.length === 0){
+      var d = pDrag; pDrag = null;
+      if (!wasTracked) return;
+      var dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved){
+        tapAt(e.clientX, e.clientY);
+      } else if (scale <= 1){
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4){
+          suppressClickUntil = Date.now() + 400;
+          clearPendingTap();
+          if (dx < 0) next(); else prev();
+        }
+      } else {
+        suppressClickUntil = Date.now() + 300;
+      }
+    }
+  }
+  stage.addEventListener('pointerup', ptrEnd);
+  stage.addEventListener('pointercancel', ptrEnd);
+
+  stage.addEventListener('dblclick', function(e){ e.preventDefault(); });
+} else {
+  /* ===== 後備路徑：冇 Pointer Events 嘅舊瀏覽器用 Touch Events ===== */
+  var touches = {};
+  var pinch = null;
+  var drag = null;
+
+  function stagePoint(t){
+    var r = stage.getBoundingClientRect();
+    return { x: t.clientX - r.left - r.width / 2, y: t.clientY - r.top - r.height / 2 };
+  }
+  function touchList(){
+    var out = [];
+    for (var id in touches) out.push(touches[id]);
+    return out;
+  }
+
+  stage.addEventListener('touchstart', function(e){
+    if (e.cancelable) e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++){
+      var t = e.changedTouches[i];
+      touches[t.identifier] = { x: t.clientX, y: t.clientY };
+    }
+    var pts = touchList();
+    if (pts.length === 2){
+      clearPendingTap();
+      var a = stagePoint(pts[0]), b = stagePoint(pts[1]);
+      pinch = {
+        d: Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)) || 1,
+        scale: scale, panX: panX, panY: panY,
+        mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2
+      };
+      drag = null;
+      suppressClickUntil = Date.now() + 500;
+    } else if (pts.length === 1){
+      drag = { x: pts[0].x, y: pts[0].y, panX: panX, panY: panY, moved: false };
+    }
+  }, {passive:false});
+
+  stage.addEventListener('touchmove', function(e){
+    if (e.cancelable) e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++){
+      var t = e.changedTouches[i];
+      if (touches[t.identifier]){ touches[t.identifier].x = t.clientX; touches[t.identifier].y = t.clientY; }
+    }
+    var pts = touchList();
+    if (pinch && pts.length === 2){
+      var a = stagePoint(pts[0]), b = stagePoint(pts[1]);
+      var nd = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)) || 1;
+      var ns = Math.max(1, Math.min(MAX_SCALE, pinch.scale * nd / pinch.d));
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      var cx = (pinch.mx - pinch.panX) / pinch.scale;
+      var cy = (pinch.my - pinch.panY) / pinch.scale;
+      scale = ns;
+      panX = mx - cx * scale;
+      panY = my - cy * scale;
+      if (scale <= 1){ scale = 1; panX = 0; panY = 0; }
+      clampPan();
+      photo.classList.remove('enter-next','enter-prev');
+      applyZoom(false);
+      dismissHint();
+    } else if (drag && pts.length === 1){
+      var dx = pts[0].x - drag.x, dy = pts[0].y - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+      if (drag.moved && scale > 1){
+        panX = drag.panX + dx;
+        panY = drag.panY + dy;
+        clampPan();
+        applyZoom(false);
+        suppressClickUntil = Date.now() + 300;
+      }
+    }
+  }, {passive:false});
+
+  function endTouch(e){
+    if (e.cancelable) e.preventDefault();
+    var last = e.changedTouches[0];
+    for (var i = 0; i < e.changedTouches.length; i++) delete touches[e.changedTouches[i].identifier];
+    var pts = touchList();
+    if (pinch){
+      suppressClickUntil = Date.now() + 500;
+      if (pts.length < 2){
+        pinch = null;
+        if (scale <= 1.02){ scale = 1; panX = 0; panY = 0; applyZoom(true); }
+        if (pts.length === 1) drag = { x: pts[0].x, y: pts[0].y, panX: panX, panY: panY, moved: true };
+      }
+      return;
+    }
+    if (drag && pts.length === 0){
+      var d = drag; drag = null;
+      if (scale <= 1 && last){
+        var dx = last.clientX - d.x, dy = last.clientY - d.y;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4){
+          suppressClickUntil = Date.now() + 400;
+          clearPendingTap();
+          if (dx < 0) next(); else prev();
+        } else if (Math.abs(dx) + Math.abs(dy) <= 6){
+          tapAt(last.clientX, last.clientY);
+        }
+      }
+    }
+  }
+  stage.addEventListener('touchend', endTouch);
+  stage.addEventListener('touchcancel', endTouch);
+}
+
+/* 桌面：滾輪縮放（以滑鼠位置為中心） */
+stage.addEventListener('wheel', function(e){
+  e.preventDefault();
+  var r = stage.getBoundingClientRect();
+  setZoom(scale * Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top, false);
+}, {passive:false});
+
+/* iOS：擋原生手勢接管成頁面縮放，pinch 交返俾上面嘅處理器 */
+document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+document.addEventListener('gesturechange', function(e){ e.preventDefault(); });
+stage.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+/* deep link #pN */
+var m = (location.hash || '').match(/^#p(\d+)$/);
+if (m){ var n = parseInt(m[1], 10) - 1; if (n >= 0 && n < PAGES.length) idx = n; }
+render(null);
+
+/* 背景逐頁預載其餘頁面（由目前頁向後數），之後翻頁多數即刻換到。
+   等目前頁真係出咗畫面先開始，唔好開頁嗰陣同第一頁爭頻寬拖慢佢 */
+(function startBgPreload(){
+  if (!readyFlags[idx]) { setTimeout(startBgPreload, 400); return; }
+  var order = [];
+  for (var k = 1; k < PAGES.length; k++) order.push((idx + k) % PAGES.length);
+  var j = 0;
+  (function step(){
+    if (j >= order.length) return;
+    preload(order[j++]);
+    setTimeout(step, 200);
+  })();
+})();
+</script>
+</body>
+</html>
